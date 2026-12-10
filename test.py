@@ -1,29 +1,27 @@
 import serial
-from datetime import datetime
+import pandas as pd
 import matplotlib.pyplot as plt
+from datetime import datetime
 
-ser = serial.Serial('COM3', 9600)
-plt.ion()
-values = []
-times = []
 
-with open("log.csv", "w") as f:
-    f.write("Time,Value\n")
-    for i in range(300):
-        try:
-            v = int(ser.readline().decode().strip())
-        except ValueError:
-            continue
-        t = datetime.now().strftime("%H:%M:%S")
-        f.write(f"{t},{v}\n")
-        values.append(v)
-        times.append(t)
-        values = values[-50:]
-        times = times[-50:]
-        plt.clf()
-        plt.grid()
-        plt.plot(times, values)
-        plt.xticks(rotation=45)
-        plt.ylim(0,1023)
-        plt.pause(0.05)
-ser.close()
+ser = serial.Serial('COM3', 9600)  # Replace 'COM3' with your Arduino's port
+
+with open("multi.csv", "w") as f:
+    f.write("time,sensor1,sensor2,btn\n")  # Write header
+    for i in range(20):
+        line = ser.readline().decode().strip()
+        parts = line.split(',')
+        if len(parts) !=3:
+            continue  # Skip lines that don't have exactly 3 parts
+        t=datetime.now().strftime("%H:%M:%S")
+        f.write(f"{t},{parts[0]},{parts[1]},{parts[2]}\n")  # Write data to CSV
+    ser.close()
+df = pd.read_csv("multi.csv")
+
+plt.plot(df["sensor1"], label="Sensor 1")
+plt.plot(df["sensor2"], label="Sensor 2")
+plt.plot(df["btn"], label="Button")
+plt.legend()
+plt.ylim(0, 1023)
+plt.title("Sensor Data")
+plt.show()
