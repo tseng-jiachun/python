@@ -1,19 +1,29 @@
-import pandas as pd
+import serial
+from datetime import datetime
 import matplotlib.pyplot as plt
 
-df = pd.read_csv("sensor_data.csv")
-hot = df[df['value'] > 800]
+ser = serial.Serial('COM3', 9600)
+plt.ion()
+values = []
+times = []
 
-plt.plot(df['index'], df['value'], marker='o')
-plt.title('Readings')
-plt.xlabel('Index')
-plt.ylabel('Value')
-
-plt.scatter(hot['index'], hot['value'], color='red',zorder=3)
-plt.axhline(y=800, color='orange', linestyle='--')
-plt.savefig("report.png")
-print(f"共{len(df)}筆,平均{df['value'].mean():.1f}")
-print(f"最高: {df['value'].idxmax()}  {df['value'].max()}")
-print(f"最低: {df['value'].idxmin()}  {df['value'].min()}")
-print(f"超過800: {len(hot)}筆")
-plt.show()
+with open("log.csv", "w") as f:
+    f.write("Time,Value\n")
+    for i in range(300):
+        try:
+            v = int(ser.readline().decode().strip())
+        except ValueError:
+            continue
+        t = datetime.now().strftime("%H:%M:%S")
+        f.write(f"{t},{v}\n")
+        values.append(v)
+        times.append(t)
+        values = values[-50:]
+        times = times[-50:]
+        plt.clf()
+        plt.grid()
+        plt.plot(times, values)
+        plt.xticks(rotation=45)
+        plt.ylim(0,1023)
+        plt.pause(0.05)
+ser.close()
